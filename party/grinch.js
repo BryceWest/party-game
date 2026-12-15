@@ -30,8 +30,7 @@
   pup.className = 'g-pup'; pup.setAttribute('aria-hidden', 'true');
   pup.innerHTML = `<svg viewBox="0 0 220 200">
     <g stroke="#5a3a12" stroke-width="7" stroke-linecap="round" fill="none">
-      <path d="M78 52 L62 10 M68 30 L48 22 M64 18 L72 4"/>
-      <path d="M142 52 L158 10 M152 30 L172 22 M156 18 L148 4"/>
+      <path d="M110 44 L110 4 M110 30 L88 16 M110 20 L132 6 M88 16 L82 4 M132 6 L140 0"/>
     </g>
     <path d="M60 60 Q110 38 160 60" stroke="#d62839" stroke-width="9" fill="none" stroke-linecap="round"/>
     <ellipse cx="50" cy="105" rx="24" ry="44" fill="#4a2d10" transform="rotate(18 50 105)"/>
