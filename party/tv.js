@@ -43,6 +43,7 @@ function render() {
   if (d.phase === 'vote' && r) { if (same) $('#foot').innerHTML = voteFoot(r); else { vote(r); fit(); } return; }
   if (d.phase === 'reveal' && r) { if (!same) { reveal(r); fit(); } return; }
   if (d.phase === 'final' && !same) { final(); fit(); }
+  if (d.phase !== 'final') Celebrate.stop();
 }
 
 function lobby() {
@@ -102,10 +103,33 @@ function reveal(r) {
   </div>`;
 }
 
+function winnersLine(s) {
+  const w = s.filter(x => x.place === 1 && x.points > 0).map(x => x.name);
+  if (!w.length) return '';
+  const names = w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' & ' + w[w.length - 1];
+  return { names, verb: w.length === 1 ? 'is' : 'are', title: w.length === 1 ? 'Who-ville Cheermeister' : 'Who-ville Cheermeisters' };
+}
+
 function final() {
-  const s = T.d.standings;
+  const w = winnersLine(T.d.standings);
+  Celebrate.fireworks(30);
+  Celebrate.music(2);
+  if (!w) return finalBoard();
+  app.innerHTML = `<div class="tv-screen cheer">
+    <div class="cheer-trophy">🏆</div>
+    <div class="cheer-names festive">${esc(w.names)}</div>
+    <div class="cheer-line">${w.verb} this year's</div>
+    <div class="cheer-title festive">${w.title}!</div>
+  </div>`;
+  clearTimeout(final._t);
+  final._t = setTimeout(() => { if (T.d?.phase === 'final') { finalBoard(); fit(); } }, 11000);
+}
+
+function finalBoard() {
+  const s = T.d.standings, w = winnersLine(s);
   app.innerHTML = `<div class="tv-screen">
-    <h1 class="tv-title festive" style="font-size:8vh">🏆 Final Scores 🏆</h1>
+    <h1 class="tv-title festive" style="font-size:7vh">🏆 Final Scores 🏆</h1>
+    ${w ? `<div class="tv-sub" style="font-size:3.2vh">${esc(w.names)} ${w.verb} this year's <b>${w.title}</b>!</div>` : ''}
     <div class="board">${s.map((x, i) => `<div class="r ${x.place <= 3 && x.points > 0 ? 'top' + x.place : ''}" style="animation-delay:${(s.length - i) * 0.35}s"><span class="p">${x.place}</span><span class="n">${esc(x.name)}</span><span class="s">${x.points}</span></div>`).join('')}</div>
     <div class="tv-foot">${window.EMOJI?.sign || 'Merry Christmas! 🎅'}</div>
   </div>`;
@@ -145,4 +169,5 @@ document.addEventListener('submit', async e => {
 });
 
 snow(45);
+Celebrate.soundChip();
 if (!store.get('host')) showLogin(); else poll = poller(load, 1500);

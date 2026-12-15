@@ -123,7 +123,7 @@ function showFinal() {
   const place = S.data.place, ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
   app.innerHTML = meBar() + `<div class="card center">
     <div class="big-emoji">${place === 1 ? '🏆' : place <= 3 ? '🥳' : '🎄'}</div>
-    <h2>${place ? `You finished ${ord(place)}!` : 'Game over!'}</h2>
+    <h2>${place === 1 && S.data.total > 0 ? "You're this year's Who-ville Cheermeister!" : place ? `You finished ${ord(place)}!` : 'Game over!'}</h2>
     <p><span class="pill gold">${S.data.total ?? 0} points</span></p>
     <p class="muted">${window.EMOJI?.sign || 'Merry Christmas! 🎅'}</p></div>`;
 }

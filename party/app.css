@@ -213,3 +213,14 @@ body.theme-grinch.tv .tv-q::before, body.theme-grinch.tv .join .box::before { to
 body.theme-grinch .tv-player { border: .5vh solid #8fd12e; box-shadow: 0 0 0 .4vh rgba(111,174,28,.5), inset 0 0 1.4vh rgba(143,209,46,.6); }
 body.theme-grinch .letter-btn { box-shadow: 0 5px 0 rgba(0,0,0,.25), 0 0 0 4px #8fd12e; }
 body.theme-grinch .tv-ans .l { box-shadow: 0 0 0 .45vh #8fd12e; }
+
+/* ---------- end-of-game celebration ---------- */
+.fireworks { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#sound-chip { position: fixed; right: 1.5vw; bottom: 1.5vh; z-index: 20; border: 0; border-radius: 99px; padding: 1vh 2vh; font: 700 2vh system-ui, sans-serif; background: rgba(0,0,0,.55); color: #fff; cursor: pointer; }
+.tv-screen.cheer { justify-content: center; align-items: center; text-align: center; gap: 1vh; }
+.cheer-trophy { font-size: 16vh; animation: pop .6s backwards, bounce 1.2s 1s ease-in-out infinite; }
+.cheer-names { font-size: 13vh; color: #fff; text-shadow: 0 .6vh 0 rgba(0,0,0,.3); line-height: 1.05; animation: pop .7s .4s backwards; max-width: 90vw; overflow-wrap: anywhere; }
+.cheer-line { font-size: 5vh; color: #f4ffd9; font-weight: 700; animation: pop .6s 1.2s backwards; }
+.cheer-title { font-size: 10vh; color: var(--gold); text-shadow: .5vh .5vh 0 var(--red2); animation: pop .8s 1.8s backwards, wiggle 2s 3s ease-in-out infinite; }
+@keyframes bounce { 50% { transform: translateY(-2vh) rotate(-6deg); } }
+@keyframes wiggle { 25% { transform: rotate(-2deg) scale(1.03); } 75% { transform: rotate(2deg) scale(1.03); } }
