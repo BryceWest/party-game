@@ -29,34 +29,66 @@ const Celebrate = (() => {
   ];
   const BASS = ['C3','G3','C3','G3','C3','G3','C3','G3','F3','C3','C3','G3','D3','G3','G3','D3', 'C3','G3','C3','G3','C3','G3','C3','G3','F3','C3','C3','G3','G3','D3','C3','G3'];
 
+  function out(a) { // shared master: gentle compressor so nothing distorts
+    if (!a._master) {
+      const c = a.createDynamicsCompressor(), g = a.createGain();
+      c.threshold.value = -14; c.ratio.value = 6; c.attack.value = 0.003; c.release.value = 0.15; g.gain.value = 0.9;
+      c.connect(g).connect(a.destination); a._master = c;
+    }
+    return a._master;
+  }
   function tone(a, f, t, dur, type, vol) {
     const o = a.createOscillator(), g = a.createGain();
     o.type = type; o.frequency.value = f;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+    o.connect(g).connect(out(a)); o.start(t); o.stop(t + dur + 0.05);
   }
   function bell(a, t, vol) { // sleigh-bell jingle: short burst of filtered noise
     const len = 0.12, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
     const s = a.createBufferSource(), hp = a.createBiquadFilter(), g = a.createGain();
     s.buffer = buf; hp.type = 'highpass'; hp.frequency.value = 6000; g.gain.value = vol;
-    s.connect(hp).connect(g).connect(a.destination); s.start(t);
+    s.connect(hp).connect(g).connect(out(a)); s.start(t);
   }
+  function kick(a, t, vol) {
+    const o = a.createOscillator(), g = a.createGain();
+    o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    o.connect(g).connect(out(a)); o.start(t); o.stop(t + 0.2);
+  }
+  function clap(a, t, vol) {
+    const len = 0.15, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4);
+    const s = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.8; g.gain.value = vol;
+    s.connect(bp).connect(g).connect(out(a)); s.start(t);
+  }
+  // Peppy arrangement: fast tempo, bouncy short melody notes with a sparkly octave on top,
+  // walking octave bass, kick + handclaps, sleigh bells on every eighth, and a key change up for the second time through.
   function music(loops = 2, offline = null) {
     const a = offline || audio();
     if (!offline && (!a || a.state !== 'running')) { soundChip(); return; }
     if (playing && !offline) return;
-    const beat = 60 / 168; // brisk and bouncy
+    const beat = 60 / 200;
     let t = a.currentTime + 0.15;
     for (let l = 0; l < loops; l++) {
+      const k = Math.pow(2, (l * 2) / 12); // up a whole step each time through
       let mt = t;
-      for (const [n, b] of MELODY) { tone(a, N[n], mt, b * beat * 0.95, 'square', 0.07); tone(a, N[n] * 2, mt, b * beat * 0.5, 'triangle', 0.03); mt += b * beat; }
+      for (const [n, b] of MELODY) {
+        const f = N[n] * k, len = b <= 1 ? b * beat * 0.55 : b * beat * 0.85; // short and bouncy
+        tone(a, f, mt, len, 'square', 0.065);
+        tone(a, f * 2, mt, Math.min(len, beat * 0.4), 'triangle', 0.045);
+        if (b >= 2) tone(a, f * 2, mt + b * beat / 2, beat * 0.3, 'triangle', 0.035); // little sparkle on long notes
+        mt += b * beat;
+      }
       const beats = MELODY.reduce((s, x) => s + x[1], 0);
       for (let i = 0; i < beats; i++) {
-        const bt = t + i * beat;
-        if (i % 2 === 0) tone(a, N[BASS[(i / 2) % BASS.length]], bt, beat * 0.9, 'triangle', 0.16);
-        else tone(a, N[BASS[((i - 1) / 2) % BASS.length]] * 1.5, bt, beat * 0.6, 'triangle', 0.08);
-        bell(a, bt, 0.22); bell(a, bt + beat / 2, 0.12);
+        const bt = t + i * beat, root = N[BASS[Math.floor(i / 2) % BASS.length]] * k;
+        tone(a, i % 2 ? root * 2 : root, bt, beat * 0.45, 'triangle', 0.2);          // octave-jumping bass
+        tone(a, root * 1.5, bt + beat / 2, beat * 0.3, 'triangle', 0.07);          // off-beat bounce
+        kick(a, bt, i % 2 ? 0.35 : 0.6);
+        if (i % 2) clap(a, bt, 0.45);
+        bell(a, bt, 0.24); bell(a, bt + beat / 2, 0.16);
       }
       t += beats * beat;
     }
