@@ -16,10 +16,6 @@ function showLogin(err = '') {
   $('#pw').focus();
 }
 
-function qrSvg(text) {
-  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); }
-  catch { return ''; }
-}
 
 function gridStyle(opts) {
   const n = opts.length, long = Math.max(0, ...opts.map(o => (o.text || '').length));
@@ -43,13 +39,11 @@ function render() {
 
 function lobby() {
   const d = T.d, url = joinUrl();
-  const qr = qrSvg(location.origin + new URL('.', location.href).pathname + '?code=' + d.code);
   app.innerHTML = `<div class="tv-screen">
     <h1 class="tv-title festive">🎄 ${esc(d.title)} 🎄</h1>
     <div class="tv-sub">Grab your phone and answer the questions!</div>
     <div class="join">
       <div class="box"><div class="url">${esc(url)}</div><div class="muted" style="font-size:2.6vh;margin-top:1vh">Party code</div><div class="code">${esc(d.code)}</div></div>
-      ${qr ? `<div class="qr">${qr}</div>` : ''}
     </div>
     <div class="tv-players" id="players"></div>
     <div class="tv-foot" id="foot"></div>

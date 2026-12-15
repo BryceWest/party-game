@@ -21,7 +21,7 @@ function showCode(err = '') {
   app.innerHTML = hero('Get your party code from the TV') + `
     <form class="card stack" data-form="code">
       <label for="code">Party code</label>
-      <input id="code" class="code-input" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(S.code)}" placeholder="ABCD">
+      <input id="code" class="code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" value="${esc(S.code)}" placeholder="––––">
       ${err ? `<div class="pill red">${esc(err)}</div>` : ''}
       <button class="btn block big">Join the party</button>
     </form>`;
@@ -184,8 +184,8 @@ document.addEventListener('submit', async e => {
   S.busy = true;
   try {
     if (f === 'code') {
-      const code = $('#code').value.trim().toUpperCase();
-      if (code.length !== 4) { showCode('Party codes are 4 letters.'); return; }
+      const code = $('#code').value.replace(/\D/g, '');
+      if (code.length !== 4) { showCode('Party codes are 4 digits.'); return; }
       try {
         S.data = await api('join', { code });
         S.code = code; store.set('code', code);
@@ -229,7 +229,7 @@ document.addEventListener('click', async e => {
 (async function start() {
   snow(25);
   const urlCode = new URLSearchParams(location.search).get('code');
-  if (urlCode) { history.replaceState(null, '', location.pathname); if (urlCode.toUpperCase() !== store.get('code')) store.set('pid', ''); store.set('code', urlCode.toUpperCase()); }
+  if (urlCode) { history.replaceState(null, '', location.pathname); if (urlCode !== store.get('code')) store.set('pid', ''); store.set('code', urlCode); }
   S.code = store.get('code'); S.pid = store.get('pid');
   if (!S.code) return showCode();
   try {

@@ -2,7 +2,7 @@
 // Christmas Party Game – the whole backend. One game, stored in one JSON file outside the web root.
 declare(strict_types=1);
 
-const GAME_VERSION = '1.0.0';
+const GAME_VERSION = '1.1.0';
 
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
@@ -32,9 +32,7 @@ function blank(): array {
 }
 
 function new_code(): string {
-    $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; $c = '';
-    for ($i = 0; $i < 4; $i++) $c .= $abc[random_int(0, strlen($abc) - 1)];
-    return $c;
+    return (string)random_int(1000, 9999);
 }
 
 /** Run $fn with the game state under a file lock. If $write, save what $fn returns as state. */
@@ -47,6 +45,7 @@ function with_game(callable $fn, bool $write = false) {
     $g = $raw ? json_decode($raw, true) : null;
     if (!is_array($g)) $g = json_decode(json_encode(blank()), true);
     foreach (['answers', 'votes'] as $k) if (!is_array($g[$k] ?? null)) $g[$k] = [];
+    if (!preg_match('/^\d{4}$/', (string)($g['code'] ?? ''))) { $g['code'] = new_code(); $write = true; } // old letter codes -> 4 digits
     $res = $fn($g);
     if ($write) {
         $g['v'] = ($g['v'] ?? 0) + 1;
@@ -207,7 +206,7 @@ function find_player(array $g, string $pid): ?array {
     return null;
 }
 function check_code(array $g, $code): void {
-    if (strtoupper(trim((string)$code)) !== $g['code']) fail('bad_code', 403);
+    if (preg_replace('/\D/', '', (string)$code) !== $g['code']) fail('bad_code', 403);
 }
 
 function play_view(array $g, string $pid): array {

@@ -118,7 +118,7 @@ function renderList(kind) {
 }
 
 function renderSettings() {
-  const d = H.d, tv = new URL('tv.html', location.href).href;
+  const d = H.d, tv = ROOT.href + 'tv';
   if ($('#settings').contains(document.activeElement)) return;
   $('#settings').innerHTML = `
     <details ${H.open_s ? 'open' : ''} data-kind="s">

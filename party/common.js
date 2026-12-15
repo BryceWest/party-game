@@ -1,5 +1,7 @@
 // Shared helpers for the player, host and TV pages.
-const API = 'api/';
+// Folder of the game (…/party/), worked out from where common.js is loaded, so pages in subfolders work too.
+const ROOT = new URL('.', document.currentScript.src);
+const API = ROOT.href + 'api/';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
@@ -51,8 +53,7 @@ function poller(fn, ms) {
 }
 
 function joinUrl() {
-  const u = new URL('.', location.href);
-  return u.host + u.pathname.replace(/\/$/, '');
+  return ROOT.host + ROOT.pathname.replace(/\/$/, '');
 }
 
 function snow(n = 40) {
