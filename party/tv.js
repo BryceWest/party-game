@@ -26,15 +26,23 @@ function gridStyle(opts) {
   return `--cols:${cols};--fs:${fs.toFixed(2)}vh`;
 }
 
+// Shrink text until everything fits on screen (many players / long answers).
+function fit() {
+  const g = $('.tv-grid');
+  if (g) { let fs = parseFloat(g.style.getPropertyValue('--fs')) || 3.4; for (let i = 0; i < 30 && g.scrollHeight > g.clientHeight + 1 && fs > 1.3; i++) { fs *= 0.92; g.style.setProperty('--fs', fs.toFixed(2) + 'vh'); } }
+  for (const b of [$('.board'), $('.tv-players')]) if (b) { let k = 1; b.style.setProperty('--k', 1); for (let i = 0; i < 30 && b.scrollHeight > b.clientHeight + 1 && k > 0.3; i++) { k *= 0.92; b.style.setProperty('--k', k.toFixed(3)); } }
+}
+addEventListener('resize', () => { T.key = ''; if (T.d) render(); });
+
 function render() {
   const d = T.d, r = d.round;
   const key = d.phase + ':' + (r ? r.num : '') + ':' + (d.phase === 'answer' ? d.code + d.players.map(p => p.id + p.name).join() + d.title : '');
   const same = key === T.key;
   T.key = key;
   if (d.phase === 'answer') return same ? updateLobby() : lobby();
-  if (d.phase === 'vote' && r) return same ? ($('#foot').innerHTML = voteFoot(r)) : vote(r);
-  if (d.phase === 'reveal' && r) return same ? null : reveal(r);
-  if (d.phase === 'final') return same ? null : final();
+  if (d.phase === 'vote' && r) { if (same) $('#foot').innerHTML = voteFoot(r); else { vote(r); fit(); } return; }
+  if (d.phase === 'reveal' && r) { if (!same) { reveal(r); fit(); } return; }
+  if (d.phase === 'final' && !same) { final(); fit(); }
 }
 
 function lobby() {
@@ -57,6 +65,7 @@ function updateLobby() {
     return `<div class="tv-player ${done ? 'done' : ''}">${done ? '✅ ' : ''}${esc(p.name)}<div class="progress"><i style="width:${nq ? (p.answered / nq) * 100 : 0}%"></i></div></div>`;
   }).join('');
   const fin = d.players.filter(p => nq && p.answered >= nq).length;
+  fit();
   $('#foot').innerHTML = d.players.length ? `<b>${fin}</b> of <b>${d.players.length}</b> players have answered all ${nq} questions` : 'Waiting for the host to add players…';
 }
 
@@ -97,7 +106,7 @@ function final() {
   const s = T.d.standings;
   app.innerHTML = `<div class="tv-screen">
     <h1 class="tv-title festive" style="font-size:8vh">🏆 Final Scores 🏆</h1>
-    <div class="board ${s.length > 8 ? 'many' : ''}">${s.map((x, i) => `<div class="r ${x.place <= 3 && x.points > 0 ? 'top' + x.place : ''}" style="animation-delay:${(s.length - i) * 0.35}s"><span class="p">${x.place}</span><span class="n">${esc(x.name)}</span><span class="s">${x.points}</span></div>`).join('')}</div>
+    <div class="board">${s.map((x, i) => `<div class="r ${x.place <= 3 && x.points > 0 ? 'top' + x.place : ''}" style="animation-delay:${(s.length - i) * 0.35}s"><span class="p">${x.place}</span><span class="n">${esc(x.name)}</span><span class="s">${x.points}</span></div>`).join('')}</div>
     <div class="tv-foot">${window.EMOJI?.sign || 'Merry Christmas! 🎅'}</div>
   </div>`;
   confetti();
