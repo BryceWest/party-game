@@ -135,3 +135,42 @@ body.tv { overflow: hidden; }
 .tv-login { position: relative; z-index: 1; max-width: 420px; margin: 12vh auto; }
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
 .confetti i { position: absolute; top: -3vh; width: 1.2vh; height: 2vh; animation: fall linear infinite; }
+
+/* ---------- Grinch theme (body.theme-grinch) ---------- */
+body.theme-grinch {
+  --red: #e0262f; --red2: #9e1219; --green: #5a9e0f; --gold: #ffd23f; --card: #fffdf3; --line: #e9e2c8; --muted: #5f6b4e;
+  --letters: #e0262f, #5a9e0f, #ff8a00, #8a2be2, #0aa5b5, #d6249f, #3a7d0a, #c2410c, #2563eb, #7a5c00;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255,255,255,.18) 0 8%, transparent 9%),
+    radial-gradient(circle at 85% 85%, rgba(0,0,0,.12) 0 18%, transparent 19%),
+    linear-gradient(160deg, #a4d233 0%, #6fae1c 45%, #3f7a0c 100%) fixed;
+}
+body.theme-grinch .festive { font-family: "Chewy", "Mountains of Christmas", cursive; letter-spacing: 1px; }
+body.theme-grinch .hero h1, body.theme-grinch .tv-title { color: #fff; text-shadow: 3px 3px 0 var(--red2), -1px -1px 0 #2d5a06; transform: rotate(-2deg); }
+body.theme-grinch .hero .sub, body.theme-grinch .tv-sub, body.theme-grinch .tv-foot { color: #f4ffd9; }
+body.theme-grinch .card, body.theme-grinch .tv-q, body.theme-grinch .join .box {
+  border: 6px solid transparent; border-radius: 22px;
+  background: linear-gradient(var(--card), var(--card)) padding-box,
+              repeating-linear-gradient(45deg, #e0262f 0 14px, #fff 14px 28px) border-box;
+  box-shadow: 0 12px 0 rgba(45,90,6,.35);
+}
+body.theme-grinch .card:nth-of-type(odd) { transform: rotate(-.6deg); }
+body.theme-grinch .card:nth-of-type(even) { transform: rotate(.6deg); }
+body.theme-grinch .tv-q { transform: rotate(-1deg); }
+body.theme-grinch .btn { border-radius: 999px; font-family: "Chewy", system-ui, sans-serif; letter-spacing: .5px; font-weight: 400; font-size: 20px; }
+body.theme-grinch .btn.ghost, body.theme-grinch .btn.danger { font-family: inherit; font-weight: 700; font-size: 16px; }
+body.theme-grinch .letter-btn { border-radius: 40% 55% 45% 60% / 55% 45% 60% 45%; font-family: "Chewy", system-ui; font-weight: 400; }
+body.theme-grinch .tv-ans { border-radius: 26px 18px 30px 16px; }
+body.theme-grinch .tv-ans:nth-child(odd) { transform: rotate(-.7deg); }
+body.theme-grinch .tv-ans:nth-child(even) { transform: rotate(.7deg); }
+body.theme-grinch .tv-ans .l { border-radius: 45% 55% 50% 50%; font-family: "Chewy", system-ui; font-weight: 400; }
+body.theme-grinch .tv-player { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.35); }
+body.theme-grinch .tv-player.done { background: #e0262f; border-color: #fff; }
+body.theme-grinch .join .code { color: var(--green); text-shadow: 4px 4px 0 #e0262f22; font-family: "Chewy", system-ui; font-weight: 400; }
+body.theme-grinch .board .r { background: rgba(255,255,255,.2); }
+body.theme-grinch .board .r.top1 { background: linear-gradient(90deg, #ffd23f, #fff3a8); }
+body.theme-grinch .board .r.top2 { background: #fff; }
+body.theme-grinch .board .r.top3 { background: #e0262f; }
+body.theme-grinch .phase-tag { background: #e0262f; color: #fff; }
+body.theme-grinch .snow i { color: #fff; }
+body.theme-grinch .tree, body.theme-grinch .big-emoji { filter: drop-shadow(3px 3px 0 rgba(0,0,0,.2)); }

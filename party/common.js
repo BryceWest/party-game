@@ -70,3 +70,14 @@ function snow(n = 40) {
   }
   document.body.prepend(box);
 }
+
+// Theme: ?theme=grinch (preview). Remembered on this device.
+(function () {
+  const t = new URLSearchParams(location.search).get('theme');
+  if (t !== null) store.set('theme', t === 'classic' ? '' : t);
+  const th = store.get('theme');
+  if (th) document.body.classList.add('theme-' + th);
+  if (th === 'grinch') {
+    window.EMOJI = { tree: '💚', santa: '🎅', gift: '🎁', sign: 'Merry Grinchmas!' };
+  }
+})();

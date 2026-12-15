@@ -40,7 +40,7 @@ function render() {
 function lobby() {
   const d = T.d, url = joinUrl();
   app.innerHTML = `<div class="tv-screen">
-    <h1 class="tv-title festive">🎄 ${esc(d.title)} 🎄</h1>
+    <h1 class="tv-title festive">${window.EMOJI?.tree || '🎄'} ${esc(d.title)} ${window.EMOJI?.tree || '🎄'}</h1>
     <div class="tv-sub">Grab your phone and answer the questions!</div>
     <div class="join">
       <div class="box"><div class="url">${esc(url)}</div><div class="muted" style="font-size:2.6vh;margin-top:1vh">Party code</div><div class="code">${esc(d.code)}</div></div>
@@ -98,7 +98,7 @@ function final() {
   app.innerHTML = `<div class="tv-screen">
     <h1 class="tv-title festive" style="font-size:8vh">🏆 Final Scores 🏆</h1>
     <div class="board ${s.length > 8 ? 'many' : ''}">${s.map((x, i) => `<div class="r ${x.place <= 3 && x.points > 0 ? 'top' + x.place : ''}" style="animation-delay:${(s.length - i) * 0.35}s"><span class="p">${x.place}</span><span class="n">${esc(x.name)}</span><span class="s">${x.points}</span></div>`).join('')}</div>
-    <div class="tv-foot">Merry Christmas! 🎅</div>
+    <div class="tv-foot">${window.EMOJI?.sign || 'Merry Christmas! 🎅'}</div>
   </div>`;
   confetti();
 }

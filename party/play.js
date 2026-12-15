@@ -5,7 +5,7 @@ const COLORS = getComputedStyle(document.documentElement).getPropertyValue('--le
 const colorOf = letter => COLORS[(letter.charCodeAt(0) - 65) % COLORS.length];
 
 function hero(sub = '') {
-  return `<div class="hero"><div class="tree">🎄</div><h1 class="festive">${esc(S.data?.title || 'Christmas Party Game')}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+  return `<div class="hero"><div class="tree">${window.EMOJI?.tree || '🎄'}</div><h1 class="festive">${esc(S.data?.title || 'Christmas Party Game')}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
 }
 function meBar() {
   const me = S.data?.me;
@@ -125,7 +125,7 @@ function showFinal() {
     <div class="big-emoji">${place === 1 ? '🏆' : place <= 3 ? '🥳' : '🎄'}</div>
     <h2>${place ? `You finished ${ord(place)}!` : 'Game over!'}</h2>
     <p><span class="pill gold">${S.data.total ?? 0} points</span></p>
-    <p class="muted">Merry Christmas! 🎅</p></div>`;
+    <p class="muted">${window.EMOJI?.sign || 'Merry Christmas! 🎅'}</p></div>`;
 }
 
 // ---------- routing ----------
