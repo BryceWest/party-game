@@ -174,3 +174,24 @@ body.theme-grinch .board .r.top3 { background: #e0262f; }
 body.theme-grinch .phase-tag { background: #e0262f; color: #fff; }
 body.theme-grinch .snow i { color: #fff; }
 body.theme-grinch .tree, body.theme-grinch .big-emoji { filter: drop-shadow(3px 3px 0 rgba(0,0,0,.2)); }
+.g-lights { position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 3; pointer-events: none; overflow: hidden; }
+.g-lights .wire { position: absolute; top: 0; left: 0; }
+.g-lights i { position: absolute; top: 16px; width: 14px; height: 22px; margin-left: -7px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--c);
+  box-shadow: 0 0 12px 4px var(--c); animation: twinkle 2.4s ease-in-out infinite; }
+.g-lights i::before { content: ''; position: absolute; top: -5px; left: 3px; width: 8px; height: 7px; border-radius: 2px; background: #2d3b22; }
+@keyframes twinkle { 0%, 100% { opacity: 1; filter: brightness(1.2); } 50% { opacity: .35; box-shadow: 0 0 3px 1px var(--c); filter: brightness(.7); } }
+body.tv .g-lights { height: 8vh; }
+body.tv .g-lights i { top: 2.2vh; width: 2vh; height: 3vh; margin-left: -1vh; }
+.g-drift { position: fixed; left: 0; right: 0; bottom: 0; height: 70px; z-index: 0; pointer-events: none; }
+.g-drift svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 -3px 6px rgba(255,255,255,.4)); }
+body.tv .g-drift { height: 9vh; }
+.g-pup { position: fixed; left: 8px; bottom: 16px; width: 84px; z-index: 0; pointer-events: none; animation: pupbob 3s ease-in-out infinite; transform-origin: 50% 100%; }
+body.tv .g-pup { width: 20vh; left: 2vw; bottom: 3vh; z-index: 2; }
+@keyframes pupbob { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg) translateY(-3px); } }
+.g-hand { position: fixed; right: 0; bottom: 12vh; width: 62vh; z-index: 4; pointer-events: none; transform: translateX(105%); animation: sneak 22s ease-in-out infinite; animation-delay: 2s; }
+@keyframes sneak { 0%, 55% { transform: translateX(105%); } 63%, 80% { transform: translateX(12%) rotate(-3deg); } 70% { transform: translateX(14%) rotate(2deg); } 90%, 100% { transform: translateX(105%); } }
+body.theme-grinch .wrap { padding-top: 46px; padding-bottom: 110px; }
+body.theme-grinch .tv-screen { padding-top: 8vh; }
+body.theme-grinch .snow i { text-shadow: 0 0 4px rgba(255,255,255,.8); }
+body.theme-grinch .tv-foot { margin-bottom: 7vh; text-shadow: 0 2px 4px rgba(0,0,0,.35); }
+body.theme-grinch .tv-grid, body.theme-grinch .board { margin-bottom: 1vh; }
