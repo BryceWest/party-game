@@ -13,6 +13,7 @@ const ERR = {
   bad_code: "That party code doesn't match. Check the TV!",
   no_player: "We couldn't find your name. Pick it again.",
   locked: 'Answers are locked – voting has started.',
+  not_yours: 'The questions were just reshuffled. Here is your next one.',
   not_voting: 'Voting is closed for this one.',
   wrong_password: 'Wrong password.',
   short_password: 'Use at least 4 characters.',

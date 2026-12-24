@@ -2,7 +2,8 @@
 // Christmas Party Game – the whole backend. One game, stored in one JSON file outside the web root.
 declare(strict_types=1);
 
-const GAME_VERSION = '1.1.0';
+const GAME_VERSION = '1.2.0';
+require __DIR__ . '/deal.php';
 
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
@@ -46,8 +47,14 @@ function with_game(callable $fn, bool $write = false) {
     if (!is_array($g)) $g = json_decode(json_encode(blank()), true);
     foreach (['answers', 'votes'] as $k) if (!is_array($g[$k] ?? null)) $g[$k] = [];
     if (!preg_match('/^\d{4}$/', (string)($g['code'] ?? ''))) { $g['code'] = new_code(); $write = true; } // old letter codes -> 4 digits
+    if (needs_deal($g)) {
+        // saving needs the exclusive lock, so a read starts over as a write
+        if (!$write) { flock($fh, LOCK_UN); fclose($fh); return with_game($fn, true); }
+        $g['deal'] = deal($g);
+    }
     $res = $fn($g);
     if ($write) {
+        if (needs_deal($g)) $g['deal'] = deal($g); // the host just changed the players or questions
         $g['v'] = ($g['v'] ?? 0) + 1;
         $json = json_encode(prep_save($g), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         ftruncate($fh, 0); rewind($fh); fwrite($fh, $json); fflush($fh);
@@ -133,7 +140,7 @@ function standings(array $g): array {
 
 function answered_count(array $g, string $pid): int {
     $n = 0;
-    foreach ($g['questions'] as $q) if (trim($g['answers'][$pid][$q['id']] ?? '') !== '') $n++;
+    foreach (my_questions($g, $pid) as $q) if (has_answer($g, $pid, $q['id'])) $n++;
     return $n;
 }
 
@@ -156,7 +163,7 @@ function round_view(array $g, bool $names): ?array {
 }
 
 function public_players(array $g): array {
-    return array_map(fn($p) => ['id' => $p['id'], 'name' => $p['name'], 'answered' => answered_count($g, $p['id'])], $g['players']);
+    return array_map(fn($p) => ['id' => $p['id'], 'name' => $p['name'], 'answered' => answered_count($g, $p['id']), 'assigned' => count(my_questions($g, $p['id']))], $g['players']);
 }
 
 // ---------- host auth ----------
@@ -194,7 +201,7 @@ function build_rounds(array $g): array {
     $rounds = [];
     foreach ($g['questions'] as $q) {
         $order = [];
-        foreach ($g['players'] as $p) if (trim($g['answers'][$p['id']][$q['id']] ?? '') !== '') $order[] = $p['id'];
+        foreach ($g['players'] as $p) if (is_assigned($g, $p['id'], $q['id']) && has_answer($g, $p['id'], $q['id'])) $order[] = $p['id'];
         if ($order) { shuffle($order); $rounds[] = ['qid' => $q['id'], 'order' => $order]; }
     }
     return $rounds;
@@ -215,7 +222,7 @@ function play_view(array $g, string $pid): array {
           'players' => array_map(fn($p) => ['id' => $p['id'], 'name' => $p['name']], $g['players'])];
     if (!$me) return $v + ['me' => null];
     $v['me'] = $me;
-    $v['questions'] = $g['questions'];
+    $v['questions'] = my_questions($g, $pid);
     $v['answers'] = (object)($g['answers'][$pid] ?? []);
     if (in_array($g['phase'], ['vote', 'reveal'], true) && isset($g['rounds'][$g['round']])) {
         $r = $g['rounds'][$g['round']];
@@ -229,7 +236,7 @@ function play_view(array $g, string $pid): array {
         $myVote = null;
         foreach (options($g, $r) as $o) if ($o['pid'] === $votedFor) $myVote = $o['letter'];
         $v['round'] = ['num' => $g['round'] + 1, 'total' => count($g['rounds']), 'question' => qtext($g, $r['qid']),
-                       'options' => $opts, 'my_vote' => $myVote, 'mine' => $mine];
+                       'options' => $opts, 'my_vote' => $myVote, 'mine' => $mine, 'asked' => is_assigned($g, $pid, $r['qid'])];
         if ($g['phase'] === 'reveal') $v['round']['my_points'] = round_result($g, $r)['points'][$pid] ?? 0;
     }
     if (in_array($g['phase'], ['reveal', 'final', 'vote'], true)) {
@@ -265,6 +272,7 @@ switch ($a) {
             if (!find_player($g, $pid)) fail('no_player', 404);
             if ($g['phase'] !== 'answer') fail('locked', 409);
             if (qtext($g, $qid) === '') fail('no_question', 404);
+            if (!is_assigned($g, $pid, $qid)) fail('not_yours', 409);
             $g['answers'][$pid] = $g['answers'][$pid] ?? [];
             $g['answers'][$pid][$qid] = clean((string)($b['text'] ?? ''), 300);
             return ['ok' => true];
@@ -368,6 +376,7 @@ switch ($a) {
                     break;
                 case 'clear_answers':
                     $g['phase'] = 'answer'; $g['rounds'] = []; $g['round'] = 0; $g['votes'] = []; $g['answers'] = [];
+                    unset($g['deal']); // a new game gets a new random split
                     break;
                 case 'password':
                     $pw = (string)($b['password'] ?? '');

@@ -64,11 +64,12 @@ function renderControl() {
   const d = H.d, r = d.round, nq = d.questions.length;
   let body = '';
   if (d.phase === 'answer') {
-    const done = d.players.filter(p => nq && p.answered >= nq).length;
+    const done = d.players.filter(p => p.assigned && p.answered >= p.assigned).length, given = d.players.map(p => p.assigned);
+    const lo = Math.min(...given), hi = Math.max(...given), total = given.reduce((a, b) => a + b, 0);
     body = `
       <h2>Players are answering</h2>
-      <p class="muted">${done} of ${d.players.length} finished all ${nq} question${nq === 1 ? '' : 's'}.</p>
-      <ul class="people">${d.players.map(p => `<li><span>${esc(p.name)}</span><span class="pill ${p.answered >= nq && nq ? '' : 'gold'}">${p.answered}/${nq}${p.answered >= nq && nq ? ' ✓' : ''}</span></li>`).join('') || '<li class="muted">Add players below.</li>'}</ul>
+      <p class="muted">${done} of ${d.players.length} finished their questions.${total ? ` Each player gets <b>${lo === hi ? hi : lo + ' or ' + hi}</b> of the ${nq} question${nq === 1 ? '' : 's'}, and each question goes to ${Math.ceil(total / nq)} players at most.` : ''}</p>
+      <ul class="people">${d.players.map(p => `<li><span>${esc(p.name)}</span><span class="pill ${p.answered >= p.assigned && p.assigned ? '' : 'gold'}">${p.answered}/${p.assigned}${p.answered >= p.assigned && p.assigned ? ' ✓' : ''}</span></li>`).join('') || '<li class="muted">Add players below.</li>'}</ul>
       <button class="btn block big green" style="margin-top:14px" data-act="start_voting" ${d.votable ? '' : 'disabled'}>Start voting</button>
       <p class="muted center" style="font-size:13px;margin-bottom:0">${d.votable ? `${d.votable} question${d.votable === 1 ? '' : 's'} have answers to vote on. Answers lock when voting starts.` : 'Voting can start once someone has answered.'}</p>`;
   } else if (d.phase === 'vote' && r) {
@@ -112,8 +113,8 @@ function renderList(kind) {
         <span class="grow"></span>
         <button class="btn small green" data-act="save" data-kind="${kind}" ${dirty ? '' : 'disabled'}>Save</button>
       </div>`}
-      ${isQ && !locked ? '<p class="muted" style="font-size:13px;margin-bottom:0">Players can answer new questions right away. Removing a question also removes its answers from the game.</p>' : ''}
-      ${!isQ && !locked ? '<p class="muted" style="font-size:13px;margin-bottom:0">Players pick their name from this list on their phone.</p>' : ''}
+      ${isQ && !locked ? '<p class="muted" style="font-size:13px;margin-bottom:0">Questions are split evenly and at random, with at most 9 players on each. Changing the list deals them again. Removing a question also removes its answers from the game.</p>' : ''}
+      ${!isQ && !locked ? '<p class="muted" style="font-size:13px;margin-bottom:0">Players pick their name from this list on their phone. Adding or removing someone after people start answering re-splits the questions, so finish this list first.</p>' : ''}
     </details>`;
 }
 

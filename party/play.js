@@ -45,13 +45,15 @@ function showName() {
     </form>`;
 }
 
-function showQuestion(i) {
+function showQuestion(i, draft = null) {
   const qs = questions();
-  if (!qs.length) return showWaiting('No questions yet', 'The host is still writing them. This page will update by itself.');
+  if (!qs.length) return showWaiting('No questions for you yet', 'Keep this page open. If you get a question, it will show up here, and you can vote on every answer.');
   S.qi = Math.max(0, Math.min(i, qs.length - 1));
   S.screen = 'q';
   const q = qs[S.qi];
-  const val = answers()[q.id] || '';
+  S.qid = q.id;
+  S.ids = qs.map(x => x.id + x.text).join('|');
+  const val = draft ?? (answers()[q.id] || '');
   const done = qs.filter(x => (answers()[x.id] || '').trim()).length;
   app.innerHTML = meBar() + `
     <form class="card stack" data-form="answer">
@@ -72,6 +74,7 @@ function showQuestion(i) {
 }
 
 function showDone() {
+  if (!questions().length) return showQuestion(0);
   S.screen = 'done';
   const qs = questions();
   const missing = firstUnanswered();
@@ -113,7 +116,7 @@ function showReveal() {
   app.innerHTML = meBar() + `<div class="card center">
     <div class="big-emoji">${p ? '🎉' : '📺'}</div>
     <h2>${p ? `+${p} point${p > 1 ? 's' : ''}!` : 'Look at the TV!'}</h2>
-    <p class="muted">${r?.mine ? (p ? 'People loved your answer.' : 'No points for your answer this round.') : "You didn't answer this one."}</p>
+    <p class="muted">${r?.mine ? (p ? 'People loved your answer.' : 'No points for your answer this round.') : r?.asked === false ? 'This one went to other players.' : "You didn't answer this one."}</p>
     <p><span class="pill gold">Your total: ${S.data.total ?? 0} points</span></p>
     </div>`;
 }
@@ -140,7 +143,12 @@ function route(force = false) {
       const i = firstUnanswered();
       i === -1 ? showDone() : showQuestion(i);
     } else if (S.screen === 'done') showDone();
-    else if (S.screen === 'q' && S.qi >= questions().length) showDone();
+    else if (S.screen === 'q') {
+      // the list changed while this question was open: stay on it (with what's typed), or move on if it's gone
+      const i = questions().findIndex(q => q.id === S.qid), ids = questions().map(q => q.id + q.text).join('|');
+      if (i === -1) { toast(errText('not_yours')); const n = firstUnanswered(); n === -1 ? showDone() : showQuestion(n); }
+      else if (ids !== S.ids) showQuestion(i, $('#ans')?.value ?? null);
+    }
   } else if (d.phase === 'vote') showVote();
   else if (d.phase === 'reveal') showReveal();
   else if (d.phase === 'final') showFinal();
@@ -161,7 +169,7 @@ function startPolling() { if (!poll) poll = poller(() => refresh().catch(e => { 
 function leave() { poll?.stop(); poll = null; }
 
 async function saveCurrent() {
-  const q = questions()[S.qi], ta = $('#ans');
+  const q = questions().find(x => x.id === S.qid), ta = $('#ans');
   if (!q || !ta) return true;
   const text = ta.value.trim();
   if (text === (answers()[q.id] || '').trim()) return true;
@@ -171,7 +179,7 @@ async function saveCurrent() {
     return true;
   } catch (e) {
     toast(errText(e.message));
-    if (e.message === 'locked') refresh(true);
+    if (['locked', 'not_yours', 'no_question'].includes(e.message)) refresh(true);
     return false;
   }
 }

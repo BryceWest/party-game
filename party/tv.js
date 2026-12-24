@@ -17,14 +17,37 @@ function showLogin(err = '') {
 }
 
 
-function gridStyle(opts) {
-  const n = opts.length, long = Math.max(0, ...opts.map(o => (o.text || '').length));
-  const cols = n <= 3 ? 1 : n <= 8 ? 2 : 3;
-  const rows = Math.ceil(n / cols);
-  let fs = rows <= 2 ? 4.2 : rows <= 3 ? 3.6 : rows <= 4 ? 3 : 2.4;
-  if (long > 120) fs *= 0.8;
-  return `--cols:${cols};--fs:${fs.toFixed(2)}vh`;
+// Every answer gets the same size box: up to 3 stacked, 4–6 in two columns, more in three (9 = 3 × 3).
+function gridStyle(n) {
+  const cols = n <= 3 ? 1 : n <= 6 ? 2 : n <= 12 ? 3 : 4;
+  return `--cols:${cols};--rows:${Math.ceil(n / cols)};--fs:${cols === 1 ? 4.4 : cols === 2 ? 3.8 : 3.4}vh`;
 }
+/** Centers a last row that isn't full (the grid has two tracks per column). */
+function tileStyle(i, n) {
+  const cols = n <= 3 ? 1 : n <= 6 ? 2 : n <= 12 ? 3 : 4, left = n % cols;
+  return left && i === n - left ? `grid-column:${cols - left + 1} / span 2;` : '';
+}
+
+/** Shrink text until it fits: each answer inside its own box, and long player lists on the screen. */
+function fit() {
+  const q = $('.tv-q');
+  if (q) { q.style.fontSize = ''; shrink(q, () => q.offsetHeight > innerHeight * 0.19); }
+  for (const el of document.querySelectorAll('.tv-ans')) {
+    const t = $('.txt', el), css = getComputedStyle(el);
+    el.style.fontSize = '';
+    shrink(el, () => t.offsetHeight > el.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom));
+  }
+  for (const b of [$('.board'), $('.tv-players')]) if (b) {
+    let k = 1; b.style.setProperty('--k', k);
+    while (b.scrollHeight > b.clientHeight + 1 && k > 0.3) b.style.setProperty('--k', k *= 0.95);
+  }
+}
+function shrink(el, tooBig) {
+  let px = parseFloat(getComputedStyle(el).fontSize);
+  while (tooBig() && px > 8) el.style.fontSize = (px *= 0.95) + 'px';
+}
+addEventListener('resize', fit);
+document.fonts?.ready.then(fit);
 
 function render() {
   const d = T.d, r = d.round;
@@ -32,9 +55,9 @@ function render() {
   const same = key === T.key;
   T.key = key;
   if (d.phase === 'answer') return same ? updateLobby() : lobby();
-  if (d.phase === 'vote' && r) return same ? ($('#foot').innerHTML = voteFoot(r)) : vote(r);
-  if (d.phase === 'reveal' && r) return same ? null : reveal(r);
-  if (d.phase === 'final') return same ? null : final();
+  if (d.phase === 'vote' && r) return same ? ($('#foot').innerHTML = voteFoot(r)) : (vote(r), fit());
+  if (d.phase === 'reveal' && r) return same ? null : (reveal(r), fit());
+  if (d.phase === 'final') return same ? null : (final(), fit());
 }
 
 function lobby() {
@@ -51,13 +74,14 @@ function lobby() {
   updateLobby();
 }
 function updateLobby() {
-  const d = T.d, nq = d.questions;
+  const d = T.d;
   $('#players').innerHTML = d.players.map(p => {
-    const done = nq && p.answered >= nq;
-    return `<div class="tv-player ${done ? 'done' : ''}">${done ? '✅ ' : ''}${esc(p.name)}<div class="progress"><i style="width:${nq ? (p.answered / nq) * 100 : 0}%"></i></div></div>`;
+    const done = p.assigned && p.answered >= p.assigned;
+    return `<div class="tv-player ${done ? 'done' : ''}">${done ? '✅ ' : ''}${esc(p.name)}<div class="progress"><i style="width:${p.assigned ? (p.answered / p.assigned) * 100 : 0}%"></i></div></div>`;
   }).join('');
-  const fin = d.players.filter(p => nq && p.answered >= nq).length;
-  $('#foot').innerHTML = d.players.length ? `<b>${fin}</b> of <b>${d.players.length}</b> players have answered all ${nq} questions` : 'Waiting for the host to add players…';
+  fit();
+  const fin = d.players.filter(p => p.assigned && p.answered >= p.assigned).length;
+  $('#foot').innerHTML = d.players.length ? `<b>${fin}</b> of <b>${d.players.length}</b> players have answered all their questions` : 'Waiting for the host to add players…';
 }
 
 function voteFoot(r) { return `<b>${r.votes_in}</b> of <b>${r.voters}</b> votes in · Vote on your phone!`; }
@@ -67,8 +91,8 @@ function vote(r) {
     <h1 class="tv-title festive">Vote for your favorite!</h1>
     <div class="tv-sub">Question ${r.num} of ${r.total}</div>
     <div class="tv-q">${esc(r.question)}</div>
-    <div class="tv-grid" style="${gridStyle(r.options)}">
-      ${r.options.map((o, i) => `<div class="tv-ans" style="--c:${colorOf(o.letter)};animation-delay:${i * 0.12}s"><span class="l">${esc(o.letter)}</span><span class="txt">${esc(o.text)}</span></div>`).join('')}
+    <div class="tv-grid" style="${gridStyle(r.options.length)}">
+      ${r.options.map((o, i) => `<div class="tv-ans" style="${tileStyle(i, r.options.length)}--c:${colorOf(o.letter)};animation-delay:${i * 0.12}s"><span class="l">${esc(o.letter)}</span><span class="txt">${esc(o.text)}</span></div>`).join('')}
     </div>
     <div class="tv-foot" id="foot">${voteFoot(r)}</div>
   </div>`;
@@ -80,9 +104,9 @@ function reveal(r) {
   app.innerHTML = `<div class="tv-screen">
     <h1 class="tv-title festive">The results are in!</h1>
     <div class="tv-sub">Question ${r.num} of ${r.total}</div>
-    <div class="tv-q" style="font-size:4vh">${esc(r.question)}</div>
-    <div class="tv-grid" style="${gridStyle(rows)}">
-      ${rows.map((o, i) => `<div class="tv-ans ${o.points === 3 ? 'win' : ''}" style="--c:${colorOf(o.letter)};animation-delay:${(rows.length - i) * 0.25}s">
+    <div class="tv-q">${esc(r.question)}</div>
+    <div class="tv-grid" style="${gridStyle(rows.length)}">
+      ${rows.map((o, i) => `<div class="tv-ans ${o.points === 3 ? 'win' : ''}" style="${tileStyle(i, rows.length)}--c:${colorOf(o.letter)};animation-delay:${(rows.length - i) * 0.25}s">
         <span class="l">${esc(o.letter)}</span>
         <div class="txt">${esc(o.text)}<div class="who">— ${esc(o.name)}</div></div>
         <div class="votes"><b>${o.votes}</b>vote${o.votes === 1 ? '' : 's'}</div>
@@ -97,7 +121,7 @@ function final() {
   const s = T.d.standings;
   app.innerHTML = `<div class="tv-screen">
     <h1 class="tv-title festive" style="font-size:8vh">🏆 Final Scores 🏆</h1>
-    <div class="board ${s.length > 8 ? 'many' : ''}">${s.map((x, i) => `<div class="r ${x.place <= 3 && x.points > 0 ? 'top' + x.place : ''}" style="animation-delay:${(s.length - i) * 0.35}s"><span class="p">${x.place}</span><span class="n">${esc(x.name)}</span><span class="s">${x.points}</span></div>`).join('')}</div>
+    <div class="board ${s.length > 10 ? 'two' : ''}" style="--rows:${Math.ceil(s.length / 2)}">${s.map((x, i) => `<div class="r ${x.place <= 3 && x.points > 0 ? 'top' + x.place : ''}" style="animation-delay:${(s.length - i) * 0.35}s"><span class="p">${x.place}</span><span class="n">${esc(x.name)}</span><span class="s">${x.points}</span></div>`).join('')}</div>
     <div class="tv-foot">Merry Christmas! 🎅</div>
   </div>`;
   confetti();
