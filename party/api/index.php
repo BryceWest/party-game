@@ -2,7 +2,7 @@
 // Christmas Party Game – the whole backend. One game, stored in one JSON file outside the web root.
 declare(strict_types=1);
 
-const GAME_VERSION = '1.2.0';
+const GAME_VERSION = '1.3.0';
 require __DIR__ . '/deal.php';
 
 header('Cache-Control: no-store');
@@ -188,7 +188,7 @@ function host_view(array $g): array {
     return ['v' => $g['v'], 'version' => GAME_VERSION, 'code' => $g['code'], 'title' => $g['title'], 'phase' => $g['phase'],
             'questions' => $g['questions'], 'players' => public_players($g), 'round' => $r,
             'standings' => standings($g), 'rounds_total' => count($g['rounds']),
-            'votable' => count(build_rounds($g))];
+            'votable' => count(build_rounds($g)), 'max_per_question' => MAX_PER_QUESTION];
 }
 
 function tv_view(array $g): array {

@@ -78,6 +78,8 @@ a { color: inherit; }
 @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
 
 /* ---------- host ---------- */
+.split { position: sticky; top: 8px; z-index: 3; background: var(--gold); color: #3b2a00; border-radius: 14px; padding: 10px 16px; margin-bottom: 14px; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+.split small { font-size: 13px; }
 .edit-list .item { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
 .edit-list .item input { flex: 1; padding: 10px 12px; font-size: 16px; }
 .icon-btn { border: 0; background: #f3ede2; color: var(--ink); border-radius: 10px; width: 38px; height: 40px; cursor: pointer; font-size: 16px; flex: none; }

@@ -4,7 +4,7 @@ Jackbox-style game for Bryce's Christmas party. Vanilla JS + one PHP file, no bu
 
 ## Pages (all in `party/`)
 - `index.html` + `play.js` – player phone: party code → pick name → answer questions (resumes at the next unanswered one on any device, can go back and edit) → vote A/B/C → see points.
-- `host/index.html` (URL /party/host) + `host.js` – host phone (password): questions, players, and every game button (Start voting, All answers are in, Next question, Show final scores, settings/resets).
+- `host/index.html` (URL /party/host) + `host.js` – host phone (password): questions, players, and every game button (Start voting, All answers are in, Next question, Show final scores, settings/resets). The gold bar (`renderSplit()`) shows questions per player live while the lists are edited; keep its math in step with `deal.php`.
 - `tv/index.html` (URL /party/tv) + `tv.js` – laptop mirrored to the TV. Display only, no buttons. Signs in once with the host password.
 - `api/index.php` – whole backend. State is one JSON file `~/party-data/game.json` (outside the web root, locked with flock). Phases: `answer` → `vote` ⇄ `reveal` → `final`.
 - `api/deal.php` – who answers which question (see Rules). Saved in game.json as `deal`; re-dealt only when players or questions change, or answers are cleared.

@@ -41,6 +41,7 @@ function showMain() {
   app.innerHTML = `
     <div class="hero" style="padding-bottom:4px"><h1 class="festive" style="font-size:1.9rem">Party Host 🎅</h1></div>
     <div id="control"></div>
+    <div id="split" class="split" aria-live="polite"></div>
     <div class="card" id="qcard"></div>
     <div class="card" id="pcard"></div>
     <div class="card" id="settings"></div>`;
@@ -57,18 +58,37 @@ async function load(force = false) {
   const locked = d.phase !== 'answer';
   if (!H.qDirty || locked) { H.qEdit = d.questions.map(q => ({ ...q })); H.qDirty = false; if (!$('#qcard').contains(document.activeElement)) renderList('q'); }
   if (!H.pDirty || locked) { H.pEdit = d.players.map(p => ({ id: p.id, name: p.name })); H.pDirty = false; if (!$('#pcard').contains(document.activeElement)) renderList('p'); }
+  renderSplit();
   renderSettings();
+}
+
+/** Live "questions each" line. Counts the lists as they are being edited, before Save (same math as deal() in api/deal.php). */
+function renderSplit() {
+  if (!H.qEdit || !H.pEdit) return; // still loading
+  const box = $('#split'), max = H.d.max_per_question;
+  box.hidden = H.d.phase !== 'answer';
+  const nq = H.qEdit.filter(q => q.text.trim()).length;
+  const np = new Set(H.pEdit.map(p => p.name.trim().toLowerCase()).filter(Boolean)).size;
+  const s = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  let main, sub = `${s(nq, 'question')} · ${s(np, 'player')}`;
+  if (!nq || !np) main = `Add ${[!nq && 'questions', !np && 'players'].filter(Boolean).join(' and ')} to see the split`;
+  else {
+    const each = Math.min(nq, Math.floor(nq * max / np)), total = each ? each * np : nq * max;
+    const lo = Math.floor(total / nq), hi = Math.ceil(total / nq);
+    main = each ? `Each player answers <b>${s(each, 'question')}</b>` : `Only <b>${total} of ${np}</b> players get a question. Add more questions.`;
+    sub += ` · ${lo === hi ? hi : lo + ' or ' + hi} ${hi === 1 ? 'person' : 'people'} per question`;
+  }
+  box.innerHTML = `<div>${main}</div><small>${sub}${H.qDirty || H.pDirty ? ' · <b>not saved yet</b>' : ''}</small>`;
 }
 
 function renderControl() {
   const d = H.d, r = d.round, nq = d.questions.length;
   let body = '';
   if (d.phase === 'answer') {
-    const done = d.players.filter(p => p.assigned && p.answered >= p.assigned).length, given = d.players.map(p => p.assigned);
-    const lo = Math.min(...given), hi = Math.max(...given), total = given.reduce((a, b) => a + b, 0);
+    const done = d.players.filter(p => p.assigned && p.answered >= p.assigned).length;
     body = `
       <h2>Players are answering</h2>
-      <p class="muted">${done} of ${d.players.length} finished their questions.${total ? ` Each player gets <b>${lo === hi ? hi : lo + ' or ' + hi}</b> of the ${nq} question${nq === 1 ? '' : 's'}, and each question goes to ${Math.ceil(total / nq)} players at most.` : ''}</p>
+      <p class="muted">${done} of ${d.players.length} finished their questions.</p>
       <ul class="people">${d.players.map(p => `<li><span>${esc(p.name)}</span><span class="pill ${p.answered >= p.assigned && p.assigned ? '' : 'gold'}">${p.answered}/${p.assigned}${p.answered >= p.assigned && p.assigned ? ' ✓' : ''}</span></li>`).join('') || '<li class="muted">Add players below.</li>'}</ul>
       <button class="btn block big green" style="margin-top:14px" data-act="start_voting" ${d.votable ? '' : 'disabled'}>Start voting</button>
       <p class="muted center" style="font-size:13px;margin-bottom:0">${d.votable ? `${d.votable} question${d.votable === 1 ? '' : 's'} have answers to vote on. Answers lock when voting starts.` : 'Voting can start once someone has answered.'}</p>`;
@@ -98,6 +118,7 @@ function renderControl() {
 function renderList(kind) {
   const isQ = kind === 'q', list = isQ ? H.qEdit : H.pEdit, locked = H.d.phase !== 'answer';
   const box = $(isQ ? '#qcard' : '#pcard'), dirty = isQ ? H.qDirty : H.pDirty;
+  renderSplit();
   box.innerHTML = `
     <details ${H['open_' + kind] ? 'open' : ''} data-kind="${kind}">
       <summary>${isQ ? 'Questions' : 'Players'} (${list.length})</summary>
@@ -162,6 +183,7 @@ document.addEventListener('input', e => {
   list[+el.dataset.i][k === 'q' ? 'text' : 'name'] = el.value;
   H[k + 'Dirty'] = true;
   const save = $(`[data-act=save][data-kind=${k}]`); if (save) save.disabled = false;
+  renderSplit();
 });
 
 document.addEventListener('click', async e => {
